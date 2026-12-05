@@ -37,7 +37,10 @@ the runner default), `bun-version` (empty skips installation), `node-version`
 so commands can use pnpm or npm, installing a pinned corepack when the Node.js
 release no longer bundles it), `nix` (default `false`; `true` installs Nix
 2.35.4 with flakes enabled through `cachix/install-nix-action`, because
-GitHub-hosted runners have no Nix), `leak-scan` (default `true`).
+GitHub-hosted runners have no Nix), `nix-preinstalled` (default `false`; with `nix: true`,
+skips the install because the runner image already has Nix with flakes enabled on
+PATH; the optional App token below is not applied to a preinstalled Nix),
+`leak-scan` (default `true`).
 
 Command jobs (every job except `leaks`) cache Go modules and the Go build cache
 through `actions/setup-go`, keyed on every `go.sum` in the repository. The

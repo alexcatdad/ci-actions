@@ -178,6 +178,7 @@ describe('PR and main separation', () => {
   test.each(validationNames)('%s installs pinned Nix only on request, with an optional read-only App token', name => {
     const declared = trigger(workflows[name]).workflow_call.inputs;
     expect(declared.nix).toEqual(expect.objectContaining({ type: 'boolean', default: false }));
+    expect(declared['nix-preinstalled']).toEqual(expect.objectContaining({ type: 'boolean', default: false }));
     let nixJobs = 0;
     for (const [id, job] of Object.entries<any>(workflows[name].jobs)) {
       const steps = job.steps ?? [];
@@ -203,7 +204,7 @@ describe('PR and main separation', () => {
         'permission-contents': 'read',
       });
       const nix = steps[nixIndex];
-      expect(nix.if).toBe('inputs.nix');
+      expect(nix.if).toBe('inputs.nix && !inputs.nix-preinstalled');
       expect(nix.with).toEqual({
         install_url: 'https://releases.nixos.org/nix/nix-2.35.4/install',
         github_access_token: '${{ steps.nix-token.outputs.token }}',
