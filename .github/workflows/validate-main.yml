@@ -100,7 +100,7 @@ jobs:
         with:
           bun-version: ${{ inputs.bun-version }}
       - if: inputs.node-version != ''
-        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: ${{ inputs.node-version }}
       - if: inputs.node-version != ''
@@ -116,7 +116,7 @@ jobs:
           owner: ${{ github.repository_owner }}
           permission-contents: read
       - if: inputs.nix && !inputs.nix-preinstalled
-        uses: cachix/install-nix-action@3dc140bfc76c49fbd4dd958429132e3746bcb086 # v31.11.5
+        uses: cachix/install-nix-action@382a9ed9481c7c1f94f68b72ef105b3417c73877 # v32.1.0
         with:
           install_url: https://releases.nixos.org/nix/nix-2.35.4/install
           github_access_token: ${{ steps.nix-token.outputs.token }}
@@ -150,7 +150,7 @@ jobs:
         with:
           bun-version: ${{ inputs.bun-version }}
       - if: inputs.node-version != ''
-        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: ${{ inputs.node-version }}
       - if: inputs.node-version != ''
@@ -166,7 +166,7 @@ jobs:
           owner: ${{ github.repository_owner }}
           permission-contents: read
       - if: inputs.nix && !inputs.nix-preinstalled
-        uses: cachix/install-nix-action@3dc140bfc76c49fbd4dd958429132e3746bcb086 # v31.11.5
+        uses: cachix/install-nix-action@382a9ed9481c7c1f94f68b72ef105b3417c73877 # v32.1.0
         with:
           install_url: https://releases.nixos.org/nix/nix-2.35.4/install
           github_access_token: ${{ steps.nix-token.outputs.token }}
@@ -200,7 +200,7 @@ jobs:
         with:
           bun-version: ${{ inputs.bun-version }}
       - if: inputs.node-version != ''
-        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: ${{ inputs.node-version }}
       - if: inputs.node-version != ''
@@ -216,7 +216,7 @@ jobs:
           owner: ${{ github.repository_owner }}
           permission-contents: read
       - if: inputs.nix && !inputs.nix-preinstalled
-        uses: cachix/install-nix-action@3dc140bfc76c49fbd4dd958429132e3746bcb086 # v31.11.5
+        uses: cachix/install-nix-action@382a9ed9481c7c1f94f68b72ef105b3417c73877 # v32.1.0
         with:
           install_url: https://releases.nixos.org/nix/nix-2.35.4/install
           github_access_token: ${{ steps.nix-token.outputs.token }}
