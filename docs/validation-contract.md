@@ -214,10 +214,12 @@ jobs:
 ```
 
 Inputs: `runner` (default `ubuntu-latest`), `base` (default `main`), `branch`
-(default `flake-update`). Required secrets: `app-client-id` and
+(default `flake-update`) and `inputs` (default empty: update every input;
+otherwise a space-separated list of input names, which `nix flake update`
+receives, for repositories with inputs the runner cannot fetch). Required secrets: `app-client-id` and
 `app-private-key` of a GitHub App with contents and pull request write access
 on the repository (and contents read on any private flake inputs). It runs
-`nix flake update` on `base` with Nix 2.35.4. If `flake.lock` is unchanged it
+`nix flake update` (for the named `inputs`, if any) on `base` with Nix 2.35.4. If `flake.lock` is unchanged it
 stops. Otherwise it force-pushes one commit to `branch` and opens a pull
 request, or updates the one still open from a previous night; when that open
 pull request already holds the same lock on the current base it does nothing.

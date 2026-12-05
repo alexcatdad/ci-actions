@@ -1,7 +1,8 @@
 name: Flake update
 # Nightly flake.lock update for Nix repositories, the one documented exception
 # to the alerts-only dependency rule. Runs `nix flake update` on the base
-# branch. When flake.lock changes it force-pushes a single commit to one update
+# branch, for every input or only for the ones the caller names. When
+# flake.lock changes it force-pushes a single commit to one update
 # branch and opens a pull request, or updates the one still open from a
 # previous night. With no change it does nothing. A GitHub App token opens the
 # pull request because pull requests created with GITHUB_TOKEN start no other
@@ -21,6 +22,10 @@ on:
         description: Update branch the bot owns and force-pushes; one pull request per branch.
         type: string
         default: flake-update
+      inputs:
+        description: Space-separated flake inputs to update; empty updates all of them. Name them when some inputs cannot be fetched here (private, SSH-only).
+        type: string
+        default: ''
     secrets:
       app-client-id:
         description: Client ID of the GitHub App that pushes the update branch and opens the pull request.
@@ -59,9 +64,13 @@ jobs:
           github_access_token: ${{ steps.read-token.outputs.token }}
       - id: update
         name: Update flake.lock
+        env:
+          UPDATE_INPUTS: ${{ inputs.inputs }}
         run: |
           set -euo pipefail
-          nix flake update 2>&1 | tee "$RUNNER_TEMP/flake-update.log"
+          [[ "$UPDATE_INPUTS" =~ ^[A-Za-z0-9_.\ -]*$ ]] || { echo "invalid inputs: $UPDATE_INPUTS" >&2; exit 1; }
+          read -r -a update_inputs <<< "$UPDATE_INPUTS"
+          nix flake update "${update_inputs[@]}" 2>&1 | tee "$RUNNER_TEMP/flake-update.log"
           if [ -z "$(git status --porcelain -- flake.lock)" ]; then
             echo "flake.lock is unchanged"
             echo "changed=false" >> "$GITHUB_OUTPUT"
