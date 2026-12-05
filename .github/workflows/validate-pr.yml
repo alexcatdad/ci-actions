@@ -24,6 +24,10 @@ on:
         description: Install Nix 2.35.4 (flakes enabled) before app commands; false skips installation.
         type: boolean
         default: false
+      nix-preinstalled:
+        description: The runner image already provides Nix with flakes enabled on PATH; skip the install step. Only meaningful with nix true. The optional GitHub App token is not configured for a preinstalled Nix.
+        type: boolean
+        default: false
       lint-command:
         description: Repository-owned lint command run from the repository root; empty skips.
         type: string
@@ -165,7 +169,7 @@ jobs:
           private-key: ${{ secrets.app-private-key }}
           owner: ${{ github.repository_owner }}
           permission-contents: read
-      - if: inputs.nix
+      - if: inputs.nix && !inputs.nix-preinstalled
         uses: cachix/install-nix-action@3dc140bfc76c49fbd4dd958429132e3746bcb086 # v31.11.5
         with:
           install_url: https://releases.nixos.org/nix/nix-2.35.4/install
@@ -215,7 +219,7 @@ jobs:
           private-key: ${{ secrets.app-private-key }}
           owner: ${{ github.repository_owner }}
           permission-contents: read
-      - if: inputs.nix
+      - if: inputs.nix && !inputs.nix-preinstalled
         uses: cachix/install-nix-action@3dc140bfc76c49fbd4dd958429132e3746bcb086 # v31.11.5
         with:
           install_url: https://releases.nixos.org/nix/nix-2.35.4/install
@@ -265,7 +269,7 @@ jobs:
           private-key: ${{ secrets.app-private-key }}
           owner: ${{ github.repository_owner }}
           permission-contents: read
-      - if: inputs.nix
+      - if: inputs.nix && !inputs.nix-preinstalled
         uses: cachix/install-nix-action@3dc140bfc76c49fbd4dd958429132e3746bcb086 # v31.11.5
         with:
           install_url: https://releases.nixos.org/nix/nix-2.35.4/install
