@@ -73,6 +73,7 @@ describe('flake-update', () => {
     for (const secret of Object.values<any>(call.secrets)) expect(secret.required).toBe(true);
     expect(call.inputs.base.default).toBe('main');
     expect(call.inputs.branch.default).toBe('flake-update');
+    expect(call.inputs.inputs.default).toBe('');
     expect(job['timeout-minutes']).toBeGreaterThan(0);
     expect(job.concurrency['cancel-in-progress']).toBe(false);
   });
@@ -109,6 +110,9 @@ describe('flake-update', () => {
     expect(update).toBeGreaterThan(index(step => String(step.uses).startsWith('cachix/install-nix-action@')));
     expect(write).toBe(update + 1);
     expect(steps[update].run).toContain('nix flake update');
+    expect(steps[update].env).toEqual({ UPDATE_INPUTS: '${{ inputs.inputs }}' });
+    expect(steps[update].run).toContain('nix flake update "${update_inputs[@]}"');
+    expect(steps[update].run).toContain('invalid inputs');
     expect(steps[update].run).toContain('git status --porcelain -- flake.lock');
     expect(steps[write].if).toBe("steps.update.outputs.changed == 'true'");
     expect(steps[write].with.owner).toBeUndefined();
