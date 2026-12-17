@@ -304,3 +304,48 @@ and declares no custom routes. Success only confirms the Git handoff.
 Check the deployment SHA in Cloudflare and verify the site before cutover.
 To roll back, restore a known good Worker version in Cloudflare and revert
 the source or shared workflow pin before the next publication.
+
+## Move a GitHub Pages site to Workers Static Assets
+
+1. Inventory the published paths and custom domains. Build for the destination
+   root, remove repository path prefixes from assets, and update canonical,
+   sitemap and social URLs. Keep the existing Pages job during validation.
+2. Upload the tested output once as `dist`. Add the publication job above.
+   Verify the generated `deploy` commit references the passing main run.
+3. Deploy that snapshot to a free static Worker on workers.dev. In the existing
+   Worker's Builds settings, connect only the site repository, select `deploy`
+   as production, clear the build command, keep `npx wrangler deploy`, and
+   disable previews. Review the build credential and rotation date with its
+   owner. Keep Cloudflare credentials out of GitHub.
+4. Rerun the publication job and match the new commit to a successful automatic
+   Cloudflare build. Check the custom domain over HTTPS, compare the deployed
+   files with the tested output, and exercise deep links and missing pages.
+5. After verification, remove the original Pages upload and deployment steps.
+   Keep the tested artifact and publication job. Add this job to the same
+   workflow, adjusting the dependency and destination for the caller.
+
+```yaml
+  legacy-pages:
+    needs: publish
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    uses: alexcatdad/ci-actions/.github/workflows/pages-redirect.yml@<reviewed-sha>
+    with:
+      destination: https://example.org
+      artifact-name: dist
+```
+
+Use a lowercase HTTPS origin without a trailing slash. The workflow deploys
+small HTML redirects to the caller's github-pages environment. Each generated
+page preserves the query string and fragment in JavaScript. Without JavaScript,
+the refresh and link go to the corresponding static page without query or
+fragment. These are client-side redirects, not HTTP status redirects.
+
+Account sites publish only known HTML routes so unknown project prefixes remain
+untouched. Project sites also handle missing deep links with a 404 page that
+strips the repository prefix. Test the old home page, a nested route with a
+query and fragment, and a sibling project link. If needed, revert the caller's
+Pages job change and redeploy its original artifact.
