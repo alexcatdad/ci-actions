@@ -1,0 +1,62 @@
+name: Publish static site to deploy branch
+on:
+  workflow_call:
+    inputs:
+      worker-name:
+        type: string
+        required: true
+      artifact-name:
+        type: string
+        default: dist
+permissions: {}
+jobs:
+  publish:
+    if: github.ref == 'refs/heads/main' && contains(fromJSON('["push","schedule","workflow_dispatch"]'), github.event_name)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    concurrency:
+      group: cloudflare-static-deploy
+      cancel-in-progress: false
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: ${{ inputs.artifact-name }}
+          path: public
+      - name: Publish validated files
+        env:
+          WORKER: ${{ inputs.worker-name }}
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          [[ "$WORKER" =~ ^[a-z0-9][a-z0-9-]{0,62}$ ]]
+          test -s public/index.html
+          # Refuse embedded repositories, symlinks and oversized files.
+          invalid=$(find public \( -iname .git -o -type l -o -size +26214400c \) -print -quit)
+          if [[ -n "$invalid" ]]; then
+            echo 'Invalid static artifact or asset over 25 MiB' >&2
+            exit 1
+          fi
+          jq -n --arg name "$WORKER" '{
+            name: $name, compatibility_date: "2026-12-01",
+            workers_dev: true, assets: { directory: "./public" }
+          }' > wrangler.jsonc
+          git init -q -b deploy
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add -f -- public wrangler.jsonc
+          git commit -q -m "Publish $GITHUB_SHA (run $GITHUB_RUN_ID.$GITHUB_RUN_ATTEMPT)"
+          git remote add origin "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY.git"
+          auth=$(printf 'x-access-token:%s' "$GH_TOKEN" | base64 | tr -d '\n')
+          echo "::add-mask::$auth"
+          export GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0=http.extraHeader GIT_CONFIG_VALUE_0="Authorization: Basic $auth"
+          refs=$(git ls-remote origin refs/heads/main refs/heads/deploy)
+          main=$(awk '$2 == "refs/heads/main" {print $1}' <<< "$refs")
+          previous=$(awk '$2 == "refs/heads/deploy" {print $1}' <<< "$refs")
+          if [[ "$main" != "$GITHUB_SHA" ]]; then
+            echo 'Source no longer matches main, skipping publication.'
+            exit 0
+          fi
+          git push --force-with-lease="refs/heads/deploy:$previous" origin HEAD:refs/heads/deploy

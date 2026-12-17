@@ -274,3 +274,33 @@ repositories and opens or updates one `flake.lock` pull request through a GitHub
 App token, the documented exception to alerts-only dependency updates.
 `deploy.yml` and `rollout.yml`, which targeted the retired Kubernetes cluster,
 are removed.
+
+## Publish a tested static site to Cloudflare
+
+Pin the reusable workflow to a reviewed commit. Call it after testing the
+same uploaded artifact on main (push, schedule or manual run).
+
+```yaml
+  publish:
+    needs: [build, test]
+    permissions:
+      contents: write
+    uses: alexcatdad/ci-actions/.github/workflows/cloudflare-static-deploy.yml@<reviewed-sha>
+    with:
+      worker-name: example-site
+      artifact-name: dist
+```
+
+Upload the site contents with index.html at the artifact root. Include required
+hidden files explicitly. The workflow rejects assets over 25 MiB and skips
+stale main commits. Reserve deploy exclusively for this workflow and permit
+forced updates by Actions. Each publish replaces that branch with one root
+commit containing public/ and wrangler.jsonc. The job uses the caller's
+GITHUB_TOKEN and requires no Cloudflare secret.
+
+Connect Workers Builds to deploy with previews disabled, no build command
+and `npx wrangler deploy`. The generated configuration enables workers.dev
+and declares no custom routes. Success only confirms the Git handoff.
+Check the deployment SHA in Cloudflare and verify the site before cutover.
+To roll back, restore a known good Worker version in Cloudflare and revert
+the source or shared workflow pin before the next publication.
