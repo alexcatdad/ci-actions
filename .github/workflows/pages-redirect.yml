@@ -1,0 +1,78 @@
+name: Publish legacy Pages redirects
+on:
+  workflow_call:
+    inputs:
+      destination:
+        description: HTTPS origin without a trailing slash
+        type: string
+        required: true
+      artifact-name:
+        type: string
+        default: dist
+
+permissions: {}
+jobs:
+  redirect:
+    if: github.ref == 'refs/heads/main' && contains(fromJSON('["push","schedule","workflow_dispatch"]'), github.event_name)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: ${{ inputs.artifact-name }}
+          path: site
+      - name: Generate redirect pages
+        env:
+          DESTINATION: ${{ inputs.destination }}
+        shell: bash
+        run: |
+          node <<'JS'
+          const fs = require('node:fs');
+          const path = require('node:path');
+          const origin = process.env.DESTINATION;
+          const [owner, repo] = process.env.GITHUB_REPOSITORY.split('/');
+          const host = new URL(origin);
+          if (host.origin !== origin || !/^https:\/\/[a-z0-9.-]+$/.test(origin) ||
+              host.hostname === owner.toLowerCase() + '.github.io') throw Error('Expected a new HTTPS origin');
+          const project = repo.toLowerCase() !== owner.toLowerCase() + '.github.io';
+          function write(file, target, script) {
+            const out = path.join('redirects', file);
+            fs.mkdirSync(path.dirname(out), {recursive: true});
+            fs.writeFileSync(out, `<!doctype html><meta charset="utf-8"><title>Site moved</title>
+          <link rel="canonical" href="${target}">
+          <script>${script}</script>
+          <noscript><meta http-equiv="refresh" content="0;url=${target}"></noscript>
+          <a href="${target}">Continue to the new site</a>`);
+          }
+          if (!fs.statSync('site/index.html').isFile()) throw Error('Missing homepage');
+          for (const file of fs.readdirSync('site', {recursive:true})) {
+            if (!file.endsWith('.html') || file === '404.html' || !fs.lstatSync(path.join('site',file)).isFile()) continue;
+            const route = file.split('/').map(encodeURIComponent).join('/').replace(/(^|\/)index\.html$/, '$1');
+            const target = origin + '/' + route;
+            write(file, target, `location.replace("${target}" + location.search + location.hash)`);
+          }
+          // The account site's fallback must never capture another repository's URL.
+          if (project) {
+            const prefix = '/' + repo + '/';
+            write('404.html', origin + '/', `
+              const url = new URL("${origin}");
+              if (location.pathname.startsWith("${prefix}")) {
+                url.pathname = location.pathname.slice(${prefix.length - 1});
+                url.search = location.search;
+                url.hash = location.hash;
+                location.replace(url.href);
+              }`);
+          }
+          JS
+      - uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
+        with:
+          path: redirects
+      - uses: actions/deploy-pages@cd2ce8fcbc39b97be8ca5fce6e763baed58fa128 # v5.0.0
+        id: deployment
